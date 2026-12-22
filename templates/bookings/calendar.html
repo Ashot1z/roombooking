@@ -47,22 +47,21 @@
       center: 'title',
       right: 'timeGridDay,timeGridWeek,dayGridMonth'
     },
-    events: async (fetchInfo, success, failure) => {
+    events: (fetchInfo, success, failure) => {
       const params = new URLSearchParams({
         start: fetchInfo.startStr,
         end: fetchInfo.endStr,
       });
       if (roomFilter.value) params.set('room', roomFilter.value);
-      try {
-        const resp = await fetch(`/api/bookings/?${params}`);
-        const data = await resp.json();
-        success(data.events.map(ev => ({
+      fetch(`/api/bookings/?${params}`)
+        .then(resp => resp.json())
+        .then(data => success(data.events.map(ev => ({
           ...ev,
           backgroundColor: (ev.extendedProps.author_id === myUserId && myUserId)
             ? MY_COLOR : OTHER_COLOR,
           borderColor: 'transparent',
-        })));
-      } catch (e) { failure(e); }
+        }))))
+        .catch(failure);
     },
     eventClick: (info) => {
       const p = info.event.extendedProps;

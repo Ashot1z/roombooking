@@ -20,6 +20,12 @@ from rooms.models import Room
 from .models import Booking
 
 
+def _parse_dt(value, tz):
+    """ISO-строка -> aware-дата в часовом поясе tz (или как указано в строке)."""
+    dt = datetime.fromisoformat(str(value))
+    return dt if timezone.is_aware(dt) else timezone.make_aware(dt, tz)
+
+
 def _serialize(booking: Booking) -> dict:
     return {
         'id': booking.id,
@@ -48,8 +54,8 @@ def booking_list_api(request):
     if start_iso and end_iso:
         try:
             tz = timezone.get_current_timezone()
-            range_start = timezone.make_aware(datetime.fromisoformat(start_iso), tz)
-            range_end = timezone.make_aware(datetime.fromisoformat(end_iso), tz)
+            range_start = _parse_dt(start_iso, tz)
+            range_end = _parse_dt(end_iso, tz)
         except ValueError:
             return JsonResponse({'error': 'Некорректный формат start/end'}, status=400)
         qs = qs.filter(start__lt=range_end, end__gt=range_start)
@@ -84,10 +90,8 @@ def booking_create_api(request):
 
     try:
         tz = timezone.get_current_timezone()
-        start = timezone.make_aware(
-            datetime.fromisoformat(str(payload['start'])), tz)
-        end = timezone.make_aware(
-            datetime.fromisoformat(str(payload['end'])), tz)
+        start = _parse_dt(payload['start'], tz)
+        end = _parse_dt(payload['end'], tz)
     except (KeyError, ValueError):
         return JsonResponse(
             {'error': 'Укажите start и end в формате ISO (YYYY-MM-DDTHH:MM)'},
