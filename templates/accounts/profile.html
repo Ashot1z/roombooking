@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Личный кабинет</h1>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5">Профиль</h2>
+        <p class="mb-1"><b>Логин:</b> {{ user.username }}</p>
+        <p class="mb-1"><b>Роль:</b> {{ user.get_role_display }}</p>
+        <form method="post" class="mt-3">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-2">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+          <button class="btn btn-primary btn-sm" type="submit">Сохранить</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+      <div class="card-body">
+        <h2 class="h5">Журнал уведомлений</h2>
+        <ul class="list-group list-group-flush">
+          {% for n in notifications %}
+            <li class="list-group-item px-0">
+              <small class="text-muted">{{ n.created_at|date:'d.m.Y H:i' }} · {{ n.get_type_display }}
+                {% if not n.sent %}<span class="badge text-bg-warning">письмо не отправлено</span>{% endif %}</small>
+              <div>{{ n.subject }}</div>
+            </li>
+          {% empty %}
+            <li class="list-group-item px-0 text-muted">Уведомлений пока нет.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h5 mb-0">Мои бронирования</h2>
+          <a href="{% url 'booking_create' %}" class="btn btn-primary btn-sm">+ Новая бронь</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead>
+              <tr>
+                <th>Тема</th><th>Комната</th><th>Когда</th><th>👥</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in bookings %}
+                <tr class="{% if b.is_past %}text-muted{% endif %}">
+                  <td>{{ b.title }}{% if b.is_past %} <span class="badge text-bg-secondary">прошла</span>{% endif %}</td>
+                  <td>{{ b.room.name }}</td>
+                  <td>{{ b.start|date:'d.m.Y H:i' }}–{{ b.end|date:'H:i' }}</td>
+                  <td>{{ b.participants }}</td>
+                  <td class="text-nowrap">
+                    {% if not b.is_past %}
+                      <a class="btn btn-sm btn-outline-secondary"
+                         href="{% url 'booking_edit' b.pk %}">Изменить</a>
+                      <form method="post" action="{% url 'booking_cancel' b.pk %}" class="d-inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'accounts:profile' %}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit"
+                                onclick="return confirm('Отменить бронь?')">Отменить</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-muted">Бронирований пока нет.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

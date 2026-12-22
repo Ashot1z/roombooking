@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Переговорные комнаты{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Переговорные комнаты</h1>
+  {% if user.is_authenticated and user.is_staff_like %}
+    <a href="{% url 'rooms:add' %}" class="btn btn-primary">+ Добавить комнату</a>
+  {% endif %}
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-4 card card-body">
+  <div class="col-md-3">
+    <label class="form-label">Вместимость от</label>
+    <input type="number" name="capacity" min="1" class="form-control"
+           value="{{ request.GET.capacity }}" placeholder="напр. 4">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Этаж</label>
+    <select name="floor" class="form-select">
+      <option value="">любой</option>
+      {% for f in floors %}
+        <option value="{{ f }}" {% if request.GET.floor == f|stringformat:'s' %}selected{% endif %}>{{ f }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-4">
+    <label class="form-label">Оборудование</label>
+    <input type="text" name="equipment" list="equipment-list" class="form-control"
+           value="{{ request.GET.equipment }}" placeholder="проектор, ТВ, доска…">
+    <datalist id="equipment-list">
+      {% for item in all_equipment %}<option value="{{ item }}">{% endfor %}
+    </datalist>
+  </div>
+  <div class="col-md-2 d-grid">
+    <button class="btn btn-outline-primary" type="submit">Применить</button>
+  </div>
+</form>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+  {% for room in rooms %}
+    <div class="col">
+      <div class="card room-card h-100 shadow-sm">
+        {% if room.photo %}
+          <img src="{{ room.photo.url }}" class="card-img-top" alt="{{ room.name }}">
+        {% else %}
+          <div class="room-placeholder">🚪</div>
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title">{{ room.name }}</h5>
+          <p class="mb-1 text-muted">📍 Этаж {{ room.floor }} · 👥 {{ room.capacity }} мест</p>
+          <p class="mb-2">
+            {% for item in room.equipment_list %}
+              <span class="badge text-bg-secondary badge-equipment">{{ item }}</span>
+            {% empty %}
+              <span class="text-muted">без оборудования</span>
+            {% endfor %}
+          </p>
+          <div class="d-flex gap-2">
+            {% if user.is_authenticated %}
+              <a class="btn btn-sm btn-primary"
+                 href="{% url 'booking_create' %}?room={{ room.id }}">Забронировать</a>
+            {% else %}
+              <a class="btn btn-sm btn-primary" href="{% url 'accounts:login' %}">Войти, чтобы бронировать</a>
+            {% endif %}
+            {% if user.is_authenticated and user.is_staff_like %}
+              <a class="btn btn-sm btn-outline-secondary"
+                 href="{% url 'rooms:edit' room.id %}">Изменить</a>
+              <a class="btn btn-sm btn-outline-danger"
+                 href="{% url 'rooms:delete' room.id %}">Удалить</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <p class="text-muted">Комнаты не найдены. Измените фильтры или добавьте комнату.</p>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4">
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">
+      {{ page_obj.number }} из {{ paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">›</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

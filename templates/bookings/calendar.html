@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Календарь занятости{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0">Календарь занятости</h1>
+  <div class="d-flex align-items-center gap-2">
+    <label for="room-filter" class="form-label mb-0">Комната:</label>
+    <select id="room-filter" class="form-select" style="width: 260px;">
+      <option value="">все комнаты</option>
+      {% for room in rooms %}
+        <option value="{{ room.id }}">{{ room.name }} (эт. {{ room.floor }})</option>
+      {% endfor %}
+    </select>
+    {% if user.is_authenticated %}
+      <a href="{% url 'booking_create' %}" class="btn btn-primary">+ бронь</a>
+    {% endif %}
+  </div>
+</div>
+
+<p>
+  <span class="badge" style="background:#198754;">■</span> мои брони
+  <span class="badge ms-2" style="background:#fd7e14;">■</span> чужие брони
+</p>
+
+<div id="calendar" class="bg-white p-3 rounded shadow-sm"></div>
+
+<div id="current-user-id" data-id="{{ user.id|default:0 }}"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js'></script>
+<script>
+  const myUserId = Number(document.getElementById('current-user-id').dataset.id);
+  const roomFilter = document.getElementById('room-filter');
+  const MY_COLOR = '#198754';
+  const OTHER_COLOR = '#fd7e14';
+
+  const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    initialView: 'timeGridWeek',
+    height: 680,
+    slotMinTime: '07:00:00',
+    slotMaxTime: '21:00:00',
+    nowIndicator: true,
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'timeGridDay,timeGridWeek,dayGridMonth'
+    },
+    events: async (fetchInfo, success, failure) => {
+      const params = new URLSearchParams({
+        start: fetchInfo.startStr,
+        end: fetchInfo.endStr,
+      });
+      if (roomFilter.value) params.set('room', roomFilter.value);
+      try {
+        const resp = await fetch(`/api/bookings/?${params}`);
+        const data = await resp.json();
+        success(data.events.map(ev => ({
+          ...ev,
+          backgroundColor: (ev.extendedProps.author_id === myUserId && myUserId)
+            ? MY_COLOR : OTHER_COLOR,
+          borderColor: 'transparent',
+        })));
+      } catch (e) { failure(e); }
+    },
+    eventClick: (info) => {
+      const p = info.event.extendedProps;
+      if (confirm(`${info.event.title}\n${p.author}, участников: ${p.participants}\n\nОтменить бронь?`)) {
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = `/bookings/${p.booking_id}/cancel/`;
+        form.innerHTML = '{% csrf_token %}<input name="next" value="/calendar/">';
+        document.body.appendChild(form);
+        form.submit();
+      }
+    }
+  });
+  calendar.render();
+  roomFilter.addEventListener('change', () => calendar.refetchEvents());
+</script>
+{% endblock %}
