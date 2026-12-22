@@ -53,11 +53,16 @@ python manage.py migrate
 # 3. Демо-данные (пользователи, комнаты, брони на сегодня/завтра)
 python manage.py seed_demo
 
-# 4. Запуск
-python manage.py runserver
+# 4. Запуск (или просто дважды кликните run.bat — он сделает всё выше)
+python manage.py runserver 127.0.0.1:5111
 ```
 
-Откройте http://127.0.0.1:8000/
+Откройте http://127.0.0.1:5111/
+
+### Быстрый запуск через run.bat (Windows)
+
+Двойной клик по `run.bat` в корне проекта: установит зависимости (при необходимости),
+применит миграции, заполнит демо-данные и запустит сервер на порту **5111**.
 
 ### Демо-пользователи
 
@@ -86,13 +91,13 @@ python manage.py send_reminders
 
 ```bash
 # список комнат
-curl http://127.0.0.1:8000/api/rooms/
+curl http://127.0.0.1:5111/api/rooms/
 
 # брони на дату
-curl "http://127.0.0.1:8000/api/bookings/?date=2026-12-22&room=1"
+curl "http://127.0.0.1:5111/api/bookings/?date=2026-12-22&room=1"
 
 # создание брони (требуется сессия входа; для демо CSRF отключён на этом представлении)
-curl -X POST http://127.0.0.1:8000/api/bookings/create/ \
+curl -X POST http://127.0.0.1:5111/api/bookings/create/ \
   -H "Content-Type: application/json" --cookie-browse \
   -d '{"room":1,"title":"Встреча","start":"2026-12-23T10:00","end":"2026-12-23T11:00","participants":3}'
 ```
